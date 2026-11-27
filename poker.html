@@ -33,6 +33,8 @@
     -webkit-user-select: text; user-select: text;
   }
   .ribbon input#codeIn { width: 64px; text-transform: uppercase; }
+  .ribbon input.num { width: 78px; }
+  .ribbon input.num.s { width: 56px; }
   .ribbon input:focus { outline: 2px solid #1e6f42; outline-offset: -1px; }
   .ribbon .sep { width: 1px; height: 20px; background: #d8d8d8; margin: 0 4px; }
   .fbar { background: #fff; border-bottom: 1px solid #d8d8d8; display: flex; align-items: center; font-size: 12.5px; }
@@ -40,7 +42,7 @@
   .fbar .fx { color: #888; font-style: italic; padding: 0 10px; border-right: 1px solid #d8d8d8; }
   .fbar .val { padding: 4px 10px; font-family: Consolas, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sheetwrap { flex: 1; overflow: auto; background: #fff; }
-  table { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: 660px; }
+  table { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: 740px; }
   th, td { border: 1px solid #e1e1e1; height: 26px; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   th { background: #f3f3f3; color: #555; font-weight: 400; font-size: 12px; text-align: center; }
   th.rn { width: 34px; }
@@ -57,6 +59,7 @@
   td.minus { color: #c00000; text-align: right; }
   td.kick { cursor: pointer; }
   td.kick:hover { background: #fde8e8; color: #c00000; }
+  td.win { font-weight: 700; color: #1e6f42; }
   td.code { font-weight: 700; letter-spacing: 2px; -webkit-user-select: text; user-select: text; }
   tr.turn td { background: #fff8dc; }
   tr.me td:nth-child(3) { font-weight: 600; }
@@ -89,7 +92,15 @@
       <button id="raise" title="加注 (R)">加注到</button>
       <input id="amt" type="number" step="10" inputmode="numeric" aria-label="加注到的金额">
       <button id="allin" title="全下 (A)">全下</button>
+      <span id="setCtl">
+        <label for="buyinIn">预算</label><input id="buyinIn" type="number" min="20" step="100" inputmode="numeric" class="num">
+        <label for="sbIn">小盲</label><input id="sbIn" type="number" min="1" step="1" inputmode="numeric" class="num s">
+        <label for="bbIn">大盲</label><input id="bbIn" type="number" min="2" step="1" inputmode="numeric" class="num s">
+        <label for="handsIn">局数</label><input id="handsIn" type="number" min="1" step="1" inputmode="numeric" class="num s" placeholder="不限">
+      </span>
       <button id="next" class="go" title="开始 / 下一手 (N)">开始 ▸</button>
+      <button id="endBtn" title="结束对局并查看结算">结束对局</button>
+      <button id="resetBtn" class="go" title="回到等待开始，重新带入">重新开局</button>
       <button id="rebuy" title="余额用完后重新补充 1,000">补充预算</button>
       <div class="sep"></div>
       <button id="addBot" title="添加一个电脑玩家补位">＋电脑</button>
@@ -105,7 +116,7 @@
 
 <script>
 (function () {
-  // ================= 填入你的 Supabase 项目信息 =================
+  // ================= 填入你的 Supabase 项目信息（和 2048 排行榜用的是同一组） =================
   var SUPABASE_URL = 'https://ketaifacxeognhvfwfpq.supabase.co';   // 例如 https://abcdefgh.supabase.co
   var SUPABASE_KEY = 'sb_publishable_w5GHhOG8-TgOpzgsjPWBvw_Fx-eSb4G';   // Publishable key（sb_publishable_...），不要填 sb_secret_ 开头的
   // =========================================================================================
@@ -117,7 +128,7 @@
   var SUITS = ['♠', '♥', '♦', '♣'], FACE = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
   var STREETS = ['翻牌前', '翻牌', '转牌', '河牌'];
   var SEATS = 6, FIRST = 4, BOARD_ROW = 11, POT_ROW = 12, LOG_ROW = 14, LOG_N = 10, NROWS = LOG_ROW + LOG_N - 1;
-  var COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  var COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
 
   var sb = null, room = '', S = null, boss = false, busy = false, chan = null;
   var rtOk = false, rtMiss = 0, lastEvent = 0;        // is realtime push actually delivering?
@@ -130,12 +141,12 @@
   // ---------------- sheet ----------------
   var tbl = $('tbl');
   (function build() {
-    var h = '<colgroup><col style="width:34px"><col class="narrow">' + '<col>'.repeat(7) + '</colgroup><tr><th class="rn"></th>';
+    var h = '<colgroup><col style="width:34px"><col class="narrow">' + '<col>'.repeat(8) + '</colgroup><tr><th class="rn"></th>';
     COLS.forEach(function (c) { h += '<th>' + c + '</th>'; });
     h += '</tr>';
     for (var r = 1; r <= NROWS; r++) {
       h += '<tr id="r' + r + '"><th class="rn">' + r + '</th>';
-      if (r === 1 || r >= LOG_ROW) h += '<td id="A' + r + '"></td><td id="B' + r + '" colspan="7"></td>';
+      if (r === 1 || r >= LOG_ROW) h += '<td id="A' + r + '"></td><td id="B' + r + '" colspan="8"></td>';
       else COLS.forEach(function (c) { h += '<td id="' + c + r + '"></td>'; });
       h += '</tr>';
     }
@@ -171,11 +182,12 @@
   function renderBoss() {
     clearSheet();
     set('B1', '2026 Q4 供应商报价对比（万元）', 'title');
-    ['', '供应商', '报价', '运费', '状态', '账期', '税务', '评级'].forEach(function (t, i) { set(COLS[i] + '3', t, i ? 'hd' : ''); });
+    ['', '供应商', '报价', '运费', '状态', '账期', '税务', '评级', '变更次数'].forEach(function (t, i) { set(COLS[i] + '3', t, i ? 'hd' : ''); });
     FAKE.forEach(function (f, i) {
       var r = FIRST + i;
       set('A' + r, i + 1, 'c muted'); set('B' + r, f[0]); set('C' + r, fmt(f[1]), 'num'); set('D' + r, f[2], 'num');
       set('E' + r, f[3], 'muted'); set('F' + r, f[4], 'c'); set('G' + r, f[5], 'c'); set('H' + r, f[6], 'c');
+      set('I' + r, (i * 3) % 4, 'num');
     });
     set('B' + BOARD_ROW, '平均报价', 'muted'); set('C' + BOARD_ROW, fmt(1218), 'num');
     set('B' + POT_ROW, '最低报价', 'muted'); set('C' + POT_ROW, fmt(990), 'num');
@@ -192,9 +204,11 @@
     set('B1', '2026 Q4 供应商报价对比 · 协同编辑', 'title');
     ['1. 在上方「经办人」里填一个昵称（最多 12 个字符）。',
      '2. 点「新建」开一张新表；或者填入朋友给的 4 位房间号，点「加入」。',
-     '3. 进入后点「复制邀请链接」发给朋友。满 2 人即可开始，也可以点「＋电脑」补位。',
-     '4. 每人 1,000 起步，盲注 10/20；余额用完可以「补充预算」。纯娱乐积分，不涉及真钱。',
-     '5. Esc 是老板键。轮到你时有 40 秒，超时会自动过牌或弃牌。'
+     '3. 进入后点「复制邀请链接」发给朋友。满 2 人即可开始，房主可以点「＋电脑」补位。',
+     '4. 新建房间的人是房主：开始前设定每人预算、盲注和局数（默认 1,000，盲注 10/20，局数不填就是不限），只有房主能开始每一手。',
+     '   打完设定的局数，或房主点「结束对局」后，所有人都会看到结算排名。',
+     '5. 余额用完可以「补充预算」，补充次数记录在「补充次数」一列。纯娱乐积分，不涉及真钱。',
+     '6. Esc 是老板键。轮到你时有 40 秒，超时会自动过牌或弃牌。'
     ].forEach(function (t, i) { set('B' + (LOG_ROW + i), t, 'muted'); });
     $('create').disabled = $('join').disabled = !ready || busy;
     $('formula').textContent = '';
@@ -204,13 +218,16 @@
 
   // ---------------- table ----------------
   function mySeat() { return S && S.me != null ? S.seats.filter(function (s) { return s.seat === S.me; })[0] : null; }
+  function isHost() { return !!S && S.host != null && S.host === S.me; }
+  function hostName() { var h = S && S.seats.filter(function (s) { return s.seat === S.host; })[0]; return h ? h.name : '—'; }
   function isMyTurn() { return !!S && S.phase === 'betting' && S.turn === S.me && !boss && !busy; }
   function secondsLeft() { return deadlineAt == null ? null : Math.ceil((deadlineAt - Date.now()) / 1000); }
 
   function statusText() {
     if (!S) return '';
-    if (S.phase === 'lobby') return '等待开始：满 2 人后点「开始」';
-    if (S.phase === 'showdown') return '本轮已结算，按 N 进入下一手';
+    if (S.phase === 'finished') return '对局结束：共 ' + S.hand_no + ' 局' + (isHost() ? '。可以「重新开局」' : '');
+    if (S.phase === 'lobby') return isHost() ? '你是房主：设好预算和盲注，满 2 人后点「开始」' : '等待房主 ' + hostName() + ' 设定并开始';
+    if (S.phase === 'showdown') return isHost() ? '本轮已结算，按 N 进入下一手' : '本轮已结算，等待房主 ' + hostName() + ' 开始下一手';
     var who = S.seats.filter(function (s) { return s.seat === S.turn; })[0], left = secondsLeft();
     var t = left == null ? '' : ' · 剩 ' + Math.max(0, left) + ' 秒';
     if (!who) return '';
@@ -221,15 +238,58 @@
     return '等待 ' + who.name + t;
   }
 
+  function standings() {
+    return S.seats.map(function (p) {
+      var buyin = S.buyin * (1 + (p.rebuys || 0));
+      return { p: p, buyin: buyin, net: p.chips - buyin };
+    }).sort(function (a, b) { return b.net - a.net || b.p.chips - a.p.chips; });
+  }
+
+  function renderFinal() {
+    set('B1', '2026 Q4 供应商结算汇总 · 共 ' + S.hand_no + ' 局', 'title');
+    ['', '名次', '供应商', '最终余额', '累计带入', '补充次数', '盈亏', '备注'].forEach(function (t, i) {
+      set(COLS[i] + '3', t, i ? 'hd' : '');
+    });
+    var rank = 0, prevNet = null;
+    standings().forEach(function (x, i) {
+      var r = FIRST + i, p = x.p;
+      if (x.net !== prevNet) rank = i + 1;                    // 盈亏相同并列名次
+      prevNet = x.net;
+      var top = rank === 1 ? ' win' : '';
+      $('r' + r).className = p.seat === S.me ? 'me' : '';
+      set('A' + r, '');
+      set('B' + r, '第 ' + rank + ' 名', 'c' + top);
+      set('C' + r, p.name + (p.seat === S.me ? '（我）' : ''), top.trim());
+      set('D' + r, fmt(p.chips), 'num');
+      set('E' + r, fmt(x.buyin), 'num muted');
+      set('F' + r, p.rebuys || 0, 'num');
+      set('G' + r, (x.net > 0 ? '+' : '') + fmt(x.net), x.net > 0 ? 'plus' : x.net < 0 ? 'minus' : 'num');
+      set('H' + r, p.away ? '已离开' : p.bot ? '电脑' : '', 'c muted');
+    });
+    set('B' + POT_ROW, '预算 / 盲注', 'muted'); set('C' + POT_ROW, fmt(S.buyin), 'num');
+    set('D' + POT_ROW, fmt(S.sb_amt) + ' / ' + fmt(S.bb_amt), 'num');
+    set('F' + POT_ROW, '表格编号', 'muted'); set('G' + POT_ROW, S.code, 'c code');
+    set('B' + (POT_ROW + 1), '房主', 'muted'); set('C' + (POT_ROW + 1), hostName());
+    (S.log || []).slice(-LOG_N).forEach(function (t, k) { set('B' + (LOG_ROW + k), t, 'muted'); });
+
+    ['fold', 'call', 'raise', 'amt', 'allin', 'next', 'rebuy', 'addBot', 'setCtl', 'endBtn'].forEach(function (id) { $(id).hidden = true; });
+    $('resetBtn').hidden = !isHost(); $('resetBtn').disabled = busy;
+    $('formula').textContent = '=RANK(G4,G$4:G$9)';
+    $('sum').textContent = '求和: ' + fmt(standings().reduce(function (a, x) { return a + x.net; }, 0));
+    $('st').textContent = statusText();
+  }
+
   function render() {
     if (boss) return renderBoss();
     if (!room || !S) return renderLobby();
     clearSheet();
     $('lobbyCtl').hidden = true; $('gameCtl').hidden = false; $('fakeCtl').hidden = true;
+    if (S.phase === 'finished') return renderFinal();
+    $('resetBtn').hidden = true;
     var betting = S.phase === 'betting', me = mySeat();
     set('B1', '2026 Q4 供应商报价对比 · ' + (S.phase === 'lobby' ? '等待开始' :
-      '第 ' + S.hand_no + ' 轮（' + (betting ? STREETS[S.street] : '已结算') + '）'), 'title');
-    ['', '供应商', '余额', '本轮报价', '状态', '条款 1', '条款 2', '评级'].forEach(function (t, i) { set(COLS[i] + '3', t, i ? 'hd' : ''); });
+      '第 ' + S.hand_no + (S.max_hands ? ' / ' + S.max_hands : '') + ' 局（' + (betting ? STREETS[S.street] : '已结算') + '）'), 'title');
+    ['', '供应商', '余额', '本轮报价', '状态', '条款 1', '条款 2', '评级', '补充次数'].forEach(function (t, i) { set(COLS[i] + '3', t, i ? 'hd' : ''); });
 
     var bySeat = {};
     S.seats.forEach(function (s) { bySeat[s.seat] = s; });
@@ -240,7 +300,7 @@
       $('r' + r).className = (betting && S.turn === i ? 'turn' : '') + (i === S.me ? ' me' : '');
       var pos = [];
       if (S.phase !== 'lobby' && !p.sitout) { if (i === S.dealer) pos.push('D'); if (i === S.sb) pos.push('SB'); if (i === S.bb) pos.push('BB'); }
-      if (!betting && (p.bot || p.away)) {
+      if (!betting && isHost() && (p.bot || p.away)) {
         set('A' + r, '✕', 'c muted kick'); $('A' + r).dataset.seat = i; $('A' + r).title = '移除 ' + p.name;
       } else set('A' + r, pos.join('/'), 'c muted');
       set('B' + r, p.name + (i === S.me ? '（我）' : '') + (p.away ? '（已离开）' : ''), g.trim());
@@ -252,6 +312,7 @@
       if (p.cards && p.cards.length === 2) { setCard('F' + r, p.cards[0]); setCard('G' + r, p.cards[1]); }
       else if (p.has_cards) { var mark = p.folded ? '—' : '···'; set('F' + r, mark, 'card gone'); set('G' + r, mark, 'card gone'); }
       set('H' + r, p.hand || '', 'c' + g);
+      set('I' + r, p.rebuys || 0, 'num' + (p.rebuys ? '' : ' muted'));
     }
 
     set('B' + BOARD_ROW, '公共条款', 'hd');
@@ -260,6 +321,11 @@
     set('B' + POT_ROW, '合同总额', 'muted'); set('C' + POT_ROW, fmt(S.pot), 'num');
     set('D' + POT_ROW, '待跟', 'muted'); set('E' + POT_ROW, toCall ? fmt(toCall) : '—', 'num');
     set('F' + POT_ROW, '表格编号', 'muted'); set('G' + POT_ROW, S.code, 'c code');
+    set('B' + (POT_ROW + 1), '预算 / 盲注', 'muted'); set('C' + (POT_ROW + 1), fmt(S.buyin), 'num');
+    set('D' + (POT_ROW + 1), fmt(S.sb_amt) + ' / ' + fmt(S.bb_amt), 'num');
+    set('F' + (POT_ROW + 1), '房主', 'muted'); set('G' + (POT_ROW + 1), hostName(), 'c');
+    set('H' + (POT_ROW + 1), '局数', 'muted');
+    set('I' + (POT_ROW + 1), S.hand_no + ' / ' + (S.max_hands || '不限'), 'num');
     (S.log || []).slice(-LOG_N).forEach(function (t, k) { set('B' + (LOG_ROW + k), t, 'muted'); });
 
     // controls
@@ -278,11 +344,20 @@
       if (document.activeElement !== $('amt')) $('amt').value = minTo;
     }
     var playable = S.seats.filter(function (q) { return q.bot || (q.chips > 0 && !q.away); }).length;
-    $('next').hidden = betting;
+    var host = isHost();
+    $('next').hidden = betting || !host;
     $('next').disabled = busy || playable < 2;
     $('next').textContent = S.phase === 'lobby' ? '开始 ▸' : '下一手 ▸';
     $('rebuy').hidden = !(me && me.chips <= 0 && (me.sitout || !betting));
-    $('addBot').hidden = betting || S.seats.length >= SEATS;
+    $('addBot').hidden = betting || !host || S.seats.length >= SEATS;
+    $('setCtl').hidden = !(host && S.phase === 'lobby');
+    $('endBtn').hidden = !host || S.phase === 'lobby' || S.hand_no === 0;
+    $('endBtn').disabled = busy;
+    if (!endArmed) $('endBtn').textContent = '结束对局';
+    [['buyinIn', S.buyin], ['sbIn', S.sb_amt], ['bbIn', S.bb_amt], ['handsIn', S.max_hands || '']].forEach(function (x) {
+      if (document.activeElement !== $(x[0]) && !$(x[0]).dataset.dirty) $(x[0]).value = x[1];
+    });
+    $('amt').step = S.sb_amt || 10;
 
     $('formula').textContent = '=SUM(D4:D9)  // ' + S.pot;
     $('sum').textContent = '求和: ' + fmt(S.pot);
@@ -377,7 +452,39 @@
     else if (type === 'allin') run('poker_act', { p_action: 'raise', p_amount: me.bet + me.chips });
     else run('poker_act', { p_action: 'raise', p_amount: parseInt($('amt').value, 10) || S.current_bet + S.min_raise });
   }
-  function next() { if (!boss && S && S.phase !== 'betting' && !$('next').disabled) run('poker_start'); }
+  function next() {
+    if (boss || !S || S.phase === 'betting' || $('next').disabled || !isHost() || busy) return;
+    if (S.phase !== 'lobby') return run('poker_start');
+    var b = parseInt($('buyinIn').value, 10), sbv = parseInt($('sbIn').value, 10), bbv = parseInt($('bbIn').value, 10);
+    var hv = parseInt($('handsIn').value, 10); hv = hv > 0 ? hv : null;               // 不填 = 不限局数
+    if (b === S.buyin && sbv === S.sb_amt && bbv === S.bb_amt && hv === (S.max_hands || null)) return run('poker_start');
+    busy = true; render();
+    rpc('poker_settings', { p_code: room, p_buyin: b, p_sb: sbv, p_bb: bbv, p_hands: hv })   // 先保存设置，再开始
+      .then(function () {
+        ['buyinIn', 'sbIn', 'bbIn', 'handsIn'].forEach(function (id) { delete $(id).dataset.dirty; });
+        return rpc('poker_start', { p_code: room });
+      })
+      .catch(function (e) { showErr(e.message); })
+      .then(function () { busy = false; fetching = false; return fetchState(true); })
+      .then(render);
+  }
+  ['buyinIn', 'sbIn', 'bbIn', 'handsIn'].forEach(function (id) {
+    $(id).addEventListener('input', function () { $(id).dataset.dirty = '1'; });
+  });
+
+  // 结束对局要点两次，避免误触
+  var endArmed = false, endTimer = null;
+  $('endBtn').addEventListener('click', function () {
+    if (boss || !isHost() || busy) return;
+    if (!endArmed) {
+      endArmed = true; $('endBtn').textContent = '确认结束？';
+      endTimer = setTimeout(function () { endArmed = false; render(); }, 3000);
+      return;
+    }
+    endArmed = false; clearTimeout(endTimer);
+    run('poker_end');
+  });
+  $('resetBtn').addEventListener('click', function () { if (!boss && isHost()) run('poker_reset'); });
   function toggleBoss() { boss = !boss; if (boss && document.activeElement) document.activeElement.blur(); render(); }
 
   function copyInvite() {
@@ -393,6 +500,10 @@
     if (key === 'Escape') { e.preventDefault(); toggleBoss(); return; }
     if (boss) return;
     if (e.target === $('amt')) { if (key === 'Enter') { $('amt').blur(); act('raise'); } return; }
+    if (e.target === $('buyinIn') || e.target === $('sbIn') || e.target === $('bbIn') || e.target === $('handsIn')) {
+      if (key === 'Enter') { e.target.blur(); next(); }
+      return;
+    }
     if (e.target === $('nameIn') || e.target === $('codeIn')) {
       if (key === 'Enter') { if (e.target === $('codeIn') || $('codeIn').value.trim()) joinRoom(); else createRoom(); }
       return;
