@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q4_供应商报价对比_v2.xlsx</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans", sans-serif;
+    font-size: 13px; color: #222; background: #f3f3f3;
+    display: flex; flex-direction: column; overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+  }
+  .titlebar { background: #1e6f42; color: #fff; padding: 7px 12px; font-size: 12.5px; display: flex; gap: 10px; align-items: center; }
+  .titlebar .logo { width: 18px; height: 18px; background: #fff; color: #1e6f42; font-weight: 700; display: grid; place-items: center; border-radius: 2px; font-size: 12px; }
+  .titlebar .saved { opacity: .75; margin-left: auto; }
+  .menu { background: #1e6f42; color: #e8f3ec; display: flex; gap: 16px; padding: 0 12px 6px; font-size: 12.5px; }
+  .menu span:first-child { border-bottom: 2px solid #fff; color: #fff; padding-bottom: 2px; }
+  .ribbon { background: #fafafa; border-bottom: 1px solid #d8d8d8; padding: 6px 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 40px; }
+  .ribbon > span { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ribbon button {
+    font: inherit; font-size: 12px; background: #fff; border: 1px solid #cfcfcf; border-radius: 3px;
+    padding: 4px 9px; color: #222; cursor: pointer;
+  }
+  .ribbon button:hover:not(:disabled) { background: #e9f3ed; border-color: #1e6f42; }
+  .ribbon button:disabled { color: #aaa; cursor: default; }
+  .ribbon button.go { border-color: #1e6f42; color: #1e6f42; font-weight: 600; }
+  .ribbon label { font-size: 12px; color: #555; }
+  .ribbon input {
+    font: inherit; font-size: 12px; width: 84px; padding: 3px 6px; border: 1px solid #cfcfcf; border-radius: 3px;
+    -webkit-user-select: text; user-select: text;
+  }
+  .ribbon input#codeIn { width: 64px; text-transform: uppercase; }
+  .ribbon input:focus { outline: 2px solid #1e6f42; outline-offset: -1px; }
+  .ribbon .sep { width: 1px; height: 20px; background: #d8d8d8; margin: 0 4px; }
+  .fbar { background: #fff; border-bottom: 1px solid #d8d8d8; display: flex; align-items: center; font-size: 12.5px; }
+  .fbar .name { width: 64px; text-align: center; border-right: 1px solid #d8d8d8; padding: 4px 0; }
+  .fbar .fx { color: #888; font-style: italic; padding: 0 10px; border-right: 1px solid #d8d8d8; }
+  .fbar .val { padding: 4px 10px; font-family: Consolas, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheetwrap { flex: 1; overflow: auto; background: #fff; }
+  table { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: 660px; }
+  th, td { border: 1px solid #e1e1e1; height: 26px; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  th { background: #f3f3f3; color: #555; font-weight: 400; font-size: 12px; text-align: center; }
+  th.rn { width: 34px; }
+  col.narrow { width: 66px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.hd { background: #e2efda; font-weight: 600; }
+  td.title { font-weight: 700; font-size: 14px; }
+  td.muted { color: #777; }
+  td.c { text-align: center; }
+  td.card { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  td.red { color: #c00000; }
+  td.gone { color: #aaa; }
+  td.plus { color: #1e6f42; font-weight: 600; text-align: right; }
+  td.minus { color: #c00000; text-align: right; }
+  td.kick { cursor: pointer; }
+  td.kick:hover { background: #fde8e8; color: #c00000; }
+  td.code { font-weight: 700; letter-spacing: 2px; -webkit-user-select: text; user-select: text; }
+  tr.turn td { background: #fff8dc; }
+  tr.me td:nth-child(3) { font-weight: 600; }
+  [hidden] { display: none !important; }
+  .tabs { background: #f3f3f3; border-top: 1px solid #d8d8d8; display: flex; font-size: 12px; }
+  .tabs span { padding: 5px 14px; border-right: 1px solid #d8d8d8; color: #555; }
+  .tabs span.on { background: #fff; color: #1e6f42; font-weight: 600; border-bottom: 2px solid #1e6f42; }
+  .status { background: #f3f3f3; border-top: 1px solid #d8d8d8; padding: 4px 12px; font-size: 11.5px; color: #555; display: flex; gap: 18px; }
+  .status #err { color: #c00000; }
+  .status .r { margin-left: auto; }
+</style>
+</head>
+<body>
+  <div class="titlebar"><div class="logo">X</div><div>Q4_供应商报价对比_v2.xlsx</div><div class="saved">已保存</div></div>
+  <div class="menu"><span>开始</span><span>插入</span><span>公式</span><span>数据</span><span>审阅</span><span>视图</span></div>
+  <div class="ribbon">
+    <button id="bossBtn" title="老板键 (Esc)">▦ 冻结窗格</button>
+    <div class="sep"></div>
+    <span id="lobbyCtl">
+      <label for="nameIn">经办人</label>
+      <input id="nameIn" maxlength="12" placeholder="你的昵称" autocomplete="off">
+      <button id="create" class="go">新建</button>
+      <div class="sep"></div>
+      <input id="codeIn" maxlength="4" placeholder="房间号" autocomplete="off" aria-label="房间号">
+      <button id="join">加入</button>
+    </span>
+    <span id="gameCtl" hidden>
+      <button id="fold" title="弃牌 (F)">弃牌</button>
+      <button id="call" title="过牌 / 跟注 (C)">过牌</button>
+      <button id="raise" title="加注 (R)">加注到</button>
+      <input id="amt" type="number" step="10" inputmode="numeric" aria-label="加注到的金额">
+      <button id="allin" title="全下 (A)">全下</button>
+      <button id="next" class="go" title="开始 / 下一手 (N)">开始 ▸</button>
+      <button id="rebuy" title="余额用完后重新补充 1,000">补充预算</button>
+      <div class="sep"></div>
+      <button id="addBot" title="添加一个电脑玩家补位">＋电脑</button>
+      <button id="invite" title="复制邀请链接">复制邀请链接</button>
+      <button id="leave">离开</button>
+    </span>
+    <span id="fakeCtl" hidden><button>筛选</button><button>排序</button><button>条件格式</button></span>
+  </div>
+  <div class="fbar"><div class="name">C12</div><div class="fx">fx</div><div class="val" id="formula">=SUM(D4:D9)</div></div>
+  <div class="sheetwrap"><table id="tbl"></table></div>
+  <div class="tabs"><span class="on">报价对比</span><span>历史合同</span><span>Sheet3</span></div>
+  <div class="status"><span id="st">就绪</span><span id="err"></span><span class="r" id="sum">求和: 0</span><span>100%</span></div>
+
+<script>
+(function () {
+  // ================= 填入你的 Supabase 项目信息 =================
+  var SUPABASE_URL = https://ketaifacxeognhvfwfpq.supabase.co;   // 例如 https://abcdefgh.supabase.co
+  var SUPABASE_KEY = sb_publishable_w5GHhOG8-TgOpzgsjPWBvw_Fx-eSb4G;   // Publishable key（sb_publishable_...），不要填 sb_secret_ 开头的
+  // =========================================================================================
+
+  var LIBS = [
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
+    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+  ];
+  var SUITS = ['♠', '♥', '♦', '♣'], FACE = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+  var STREETS = ['翻牌前', '翻牌', '转牌', '河牌'];
+  var SEATS = 6, FIRST = 4, BOARD_ROW = 11, POT_ROW = 12, LOG_ROW = 14, LOG_N = 10, NROWS = LOG_ROW + LOG_N - 1;
+  var COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+  var sb = null, room = '', S = null, boss = false, busy = false, chan = null;
+  var rtOk = false, rtMiss = 0, lastEvent = 0;        // is realtime push actually delivering?
+  var deadlineAt = null, lastFetch = 0, lastTimeout = 0, fetching = false, bootMsg = '正在连接…', ready = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
+
+  // ---------------- sheet ----------------
+  var tbl = $('tbl');
+  (function build() {
+    var h = '<colgroup><col style="width:34px"><col class="narrow">' + '<col>'.repeat(7) + '</colgroup><tr><th class="rn"></th>';
+    COLS.forEach(function (c) { h += '<th>' + c + '</th>'; });
+    h += '</tr>';
+    for (var r = 1; r <= NROWS; r++) {
+      h += '<tr id="r' + r + '"><th class="rn">' + r + '</th>';
+      if (r === 1 || r >= LOG_ROW) h += '<td id="A' + r + '"></td><td id="B' + r + '" colspan="7"></td>';
+      else COLS.forEach(function (c) { h += '<td id="' + c + r + '"></td>'; });
+      h += '</tr>';
+    }
+    tbl.innerHTML = h;
+  })();
+
+  function set(id, text, cls) { var el = $(id); el.textContent = text == null ? '' : text; el.className = cls || ''; el.title = ''; delete el.dataset.seat; }
+  function clearSheet() {
+    for (var r = 1; r <= NROWS; r++) {
+      $('r' + r).className = '';
+      if (r === 1 || r >= LOG_ROW) { set('A' + r, ''); set('B' + r, ''); }
+      else COLS.forEach(function (c) { set(c + r, ''); });
+    }
+  }
+  function setCard(id, c) {
+    var r = Math.floor(c / 4) + 2, s = c % 4;
+    set(id, (FACE[r] || r) + SUITS[s], 'card' + (s === 1 || s === 2 ? ' red' : ''));
+  }
+  function showErr(msg) {
+    $('err').textContent = boss ? '' : msg || '';
+    if (msg) setTimeout(function () { if ($('err').textContent === msg) $('err').textContent = ''; }, 6000);
+  }
+
+  // ---------------- fake sheet for the boss key ----------------
+  var FAKE = [
+    ['华东供应商', 1280, 96, '已复核', 'T+30', '含税', 'A'],
+    ['华南供应商', 1175, 88, '已复核', 'T+45', '含税', 'A-'],
+    ['华北供应商', 1340, 102, '待补充', 'T+30', '不含税', 'B+'],
+    ['西部供应商', 990, 74, '已复核', 'T+60', '含税', 'B'],
+    ['东北供应商', 1420, 110, '待补充', 'T+30', '含税', 'B'],
+    ['西南供应商', 1105, 81, '已复核', 'T+45', '含税', 'B+']
+  ];
+  function renderBoss() {
+    clearSheet();
+    set('B1', '2026 Q4 供应商报价对比（万元）', 'title');
+    ['', '供应商', '报价', '运费', '状态', '账期', '税务', '评级'].forEach(function (t, i) { set(COLS[i] + '3', t, i ? 'hd' : ''); });
+    FAKE.forEach(function (f, i) {
+      var r = FIRST + i;
+      set('A' + r, i + 1, 'c muted'); set('B' + r, f[0]); set('C' + r, fmt(f[1]), 'num'); set('D' + r, f[2], 'num');
+      set('E' + r, f[3], 'muted'); set('F' + r, f[4], 'c'); set('G' + r, f[5], 'c'); set('H' + r, f[6], 'c');
+    });
+    set('B' + BOARD_ROW, '平均报价', 'muted'); set('C' + BOARD_ROW, fmt(1218), 'num');
+    set('B' + POT_ROW, '最低报价', 'muted'); set('C' + POT_ROW, fmt(990), 'num');
+    set('B' + LOG_ROW, '备注：以上报价均含安装调试费，有效期至 12 月 31 日。', 'muted');
+    $('formula').textContent = '=AVERAGE(C4:C9)';
+    $('st').textContent = '就绪'; $('err').textContent = ''; $('sum').textContent = '求和: ' + fmt(7310);
+    $('lobbyCtl').hidden = true; $('gameCtl').hidden = true; $('fakeCtl').hidden = false;
+  }
+
+  // ---------------- lobby ----------------
+  function renderLobby() {
+    clearSheet();
+    $('lobbyCtl').hidden = false; $('gameCtl').hidden = true; $('fakeCtl').hidden = true;
+    set('B1', '2026 Q4 供应商报价对比 · 协同编辑', 'title');
+    ['1. 在上方「经办人」里填一个昵称（最多 12 个字符）。',
+     '2. 点「新建」开一张新表；或者填入朋友给的 4 位房间号，点「加入」。',
+     '3. 进入后点「复制邀请链接」发给朋友。满 2 人即可开始，也可以点「＋电脑」补位。',
+     '4. 每人 1,000 起步，盲注 10/20；余额用完可以「补充预算」。纯娱乐积分，不涉及真钱。',
+     '5. Esc 是老板键。轮到你时有 40 秒，超时会自动过牌或弃牌。'
+    ].forEach(function (t, i) { set('B' + (LOG_ROW + i), t, 'muted'); });
+    $('create').disabled = $('join').disabled = !ready || busy;
+    $('formula').textContent = '';
+    $('sum').textContent = '求和: 0';
+    $('st').textContent = ready ? '就绪：新建或加入一张表' : bootMsg;
+  }
+
+  // ---------------- table ----------------
+  function mySeat() { return S && S.me != null ? S.seats.filter(function (s) { return s.seat === S.me; })[0] : null; }
+  function isMyTurn() { return !!S && S.phase === 'betting' && S.turn === S.me && !boss && !busy; }
+  function secondsLeft() { return deadlineAt == null ? null : Math.ceil((deadlineAt - Date.now()) / 1000); }
+
+  function statusText() {
+    if (!S) return '';
+    if (S.phase === 'lobby') return '等待开始：满 2 人后点「开始」';
+    if (S.phase === 'showdown') return '本轮已结算，按 N 进入下一手';
+    var who = S.seats.filter(function (s) { return s.seat === S.turn; })[0], left = secondsLeft();
+    var t = left == null ? '' : ' · 剩 ' + Math.max(0, left) + ' 秒';
+    if (!who) return '';
+    if (S.turn === S.me) {
+      var me = mySeat(), toCall = Math.max(0, Math.min(S.current_bet - me.bet, me.chips));
+      return (toCall ? '轮到你：跟注需 ' + fmt(toCall) : '轮到你：可以过牌') + t;
+    }
+    return '等待 ' + who.name + t;
+  }
+
+  function render() {
+    if (boss) return renderBoss();
+    if (!room || !S) return renderLobby();
+    clearSheet();
+    $('lobbyCtl').hidden = true; $('gameCtl').hidden = false; $('fakeCtl').hidden = true;
+    var betting = S.phase === 'betting', me = mySeat();
+    set('B1', '2026 Q4 供应商报价对比 · ' + (S.phase === 'lobby' ? '等待开始' :
+      '第 ' + S.hand_no + ' 轮（' + (betting ? STREETS[S.street] : '已结算') + '）'), 'title');
+    ['', '供应商', '余额', '本轮报价', '状态', '条款 1', '条款 2', '评级'].forEach(function (t, i) { set(COLS[i] + '3', t, i ? 'hd' : ''); });
+
+    var bySeat = {};
+    S.seats.forEach(function (s) { bySeat[s.seat] = s; });
+    for (var i = 0; i < SEATS; i++) {
+      var r = FIRST + i, p = bySeat[i];
+      if (!p) { set('B' + r, '（空位）', 'gone'); continue; }
+      var off = p.sitout || p.folded, g = off ? ' gone' : '';
+      $('r' + r).className = (betting && S.turn === i ? 'turn' : '') + (i === S.me ? ' me' : '');
+      var pos = [];
+      if (S.phase !== 'lobby' && !p.sitout) { if (i === S.dealer) pos.push('D'); if (i === S.sb) pos.push('SB'); if (i === S.bb) pos.push('BB'); }
+      if (!betting && (p.bot || p.away)) {
+        set('A' + r, '✕', 'c muted kick'); $('A' + r).dataset.seat = i; $('A' + r).title = '移除 ' + p.name;
+      } else set('A' + r, pos.join('/'), 'c muted');
+      set('B' + r, p.name + (i === S.me ? '（我）' : '') + (p.away ? '（已离开）' : ''), g.trim());
+      set('C' + r, fmt(p.chips), 'num' + g);
+      set('D' + r, p.bet ? fmt(p.bet) : '', 'num' + g);
+      if (p.sitout) set('E' + r, p.chips <= 0 ? '余额不足' : (S.phase === 'lobby' ? '已就绪' : '等待下一手'), 'muted');
+      else if (S.phase === 'showdown' && p.net) set('E' + r, (p.net > 0 ? '+' : '') + fmt(p.net), p.net > 0 ? 'plus' : 'minus');
+      else set('E' + r, p.last, g.trim() || 'muted');
+      if (p.cards && p.cards.length === 2) { setCard('F' + r, p.cards[0]); setCard('G' + r, p.cards[1]); }
+      else if (p.has_cards) { var mark = p.folded ? '—' : '···'; set('F' + r, mark, 'card gone'); set('G' + r, mark, 'card gone'); }
+      set('H' + r, p.hand || '', 'c' + g);
+    }
+
+    set('B' + BOARD_ROW, '公共条款', 'hd');
+    (S.board || []).forEach(function (c, k) { setCard(COLS[2 + k] + BOARD_ROW, c); });
+    var toCall = betting && me ? Math.max(0, Math.min(S.current_bet - me.bet, me.chips)) : 0;
+    set('B' + POT_ROW, '合同总额', 'muted'); set('C' + POT_ROW, fmt(S.pot), 'num');
+    set('D' + POT_ROW, '待跟', 'muted'); set('E' + POT_ROW, toCall ? fmt(toCall) : '—', 'num');
+    set('F' + POT_ROW, '表格编号', 'muted'); set('G' + POT_ROW, S.code, 'c code');
+    (S.log || []).slice(-LOG_N).forEach(function (t, k) { set('B' + (LOG_ROW + k), t, 'muted'); });
+
+    // controls
+    var mine = isMyTurn();
+    var others = S.seats.some(function (q) { return q.seat !== S.me && !q.sitout && !q.folded && !q.allin; });
+    var canRaise = mine && me.chips > toCall && others;
+    ['fold', 'call', 'raise', 'amt', 'allin'].forEach(function (id) { $(id).hidden = !betting; });
+    $('fold').disabled = !mine || toCall === 0;
+    $('call').disabled = !mine;
+    $('call').textContent = toCall ? '跟注 ' + fmt(toCall) : '过牌';
+    $('raise').disabled = $('amt').disabled = $('allin').disabled = !canRaise;
+    $('raise').textContent = S.current_bet > 0 ? '加注到' : '下注';
+    if (me) {
+      var maxTo = me.bet + me.chips, minTo = Math.min(S.current_bet + S.min_raise, maxTo);
+      $('amt').min = minTo; $('amt').max = maxTo;
+      if (document.activeElement !== $('amt')) $('amt').value = minTo;
+    }
+    var playable = S.seats.filter(function (q) { return q.bot || (q.chips > 0 && !q.away); }).length;
+    $('next').hidden = betting;
+    $('next').disabled = busy || playable < 2;
+    $('next').textContent = S.phase === 'lobby' ? '开始 ▸' : '下一手 ▸';
+    $('rebuy').hidden = !(me && me.chips <= 0 && (me.sitout || !betting));
+    $('addBot').hidden = betting || S.seats.length >= SEATS;
+
+    $('formula').textContent = '=SUM(D4:D9)  // ' + S.pot;
+    $('sum').textContent = '求和: ' + fmt(S.pot);
+    $('st').textContent = statusText();
+  }
+
+  // ---------------- server ----------------
+  function rpc(fn, args) {
+    return sb.rpc(fn, args).then(function (res) {
+      if (res.error) throw new Error(res.error.message || '请求失败');
+      return res.data;
+    });
+  }
+
+  function fetchState(own) {
+    if (!room || fetching) return Promise.resolve();
+    fetching = true; lastFetch = Date.now();
+    return rpc('poker_state', { p_code: room }).then(function (st) {
+      if (!room) return;
+      if (!st || st.me == null) { exitRoom(st ? '你已不在这个房间里' : '房间已解散'); return; }
+      if (S && st.version < S.version) return;                       // stale response
+      // A change we only learned about by polling means push is not reaching us: poll faster.
+      if (S && st.version > S.version && own !== true && Date.now() - lastEvent > 3000 && ++rtMiss >= 2) rtOk = false;
+      S = st;
+      deadlineAt = st.phase === 'betting' && st.turn_left != null ? Date.now() + st.turn_left * 1000 : null;
+      render();
+    }).catch(function (e) { showErr('同步失败：' + e.message); })
+      .then(function () { fetching = false; });
+  }
+
+  function run(fn, args) {                                            // a player action
+    if (busy || !room) return;
+    busy = true; render();
+    rpc(fn, Object.assign({ p_code: room }, args || {}))
+      .catch(function (e) { showErr(e.message); })
+      .then(function () { busy = false; fetching = false; return fetchState(true); })
+      .then(render);
+  }
+
+  function enterRoom(code) {
+    room = code; S = null; store('poker_room', code);
+    try { history.replaceState(null, '', '#' + code); } catch (e) { location.hash = code; }
+    if (chan) sb.removeChannel(chan);
+    rtOk = false; rtMiss = 0;
+    chan = sb.channel('poker-' + code)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'poker_ticks', filter: 'code=eq.' + code },
+          function () { lastEvent = Date.now(); rtOk = true; rtMiss = 0; fetchState(true); })
+      .subscribe(function (status) { rtOk = status === 'SUBSCRIBED'; rtMiss = 0; });
+    return fetchState(true);
+  }
+
+  function exitRoom(msg) {
+    room = ''; S = null; deadlineAt = null; store('poker_room', '');
+    if (chan) { sb.removeChannel(chan); chan = null; }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    render();
+    if (msg) showErr(msg);
+  }
+
+  function playerName() {
+    var n = $('nameIn').value.trim().slice(0, 12);
+    if (!n) { showErr('请先填写经办人（昵称）'); $('nameIn').focus(); return null; }
+    store('poker_name', n);
+    return n;
+  }
+
+  function createRoom() {
+    var n = playerName(); if (!n || busy || !ready) return;
+    busy = true; render();
+    rpc('poker_create', { p_name: n }).then(enterRoom)
+      .catch(function (e) { showErr(e.message); })
+      .then(function () { busy = false; render(); });
+  }
+
+  function joinRoom() {
+    var n = playerName(); if (!n || busy || !ready) return;
+    var code = $('codeIn').value.trim().toUpperCase();
+    if (code.length !== 4) { showErr('请输入 4 位房间号'); $('codeIn').focus(); return; }
+    busy = true; render();
+    rpc('poker_join', { p_code: code, p_name: n }).then(function () { return enterRoom(code); })
+      .catch(function (e) { showErr(e.message); })
+      .then(function () { busy = false; render(); });
+  }
+
+  // ---------------- input ----------------
+  function act(type) {
+    if (!isMyTurn()) return;
+    var me = mySeat(), toCall = S.current_bet - me.bet;
+    if (type === 'fold') { if (toCall > 0) run('poker_act', { p_action: 'fold' }); }
+    else if (type === 'call') run('poker_act', { p_action: 'call' });
+    else if ($('raise').disabled) return;
+    else if (type === 'allin') run('poker_act', { p_action: 'raise', p_amount: me.bet + me.chips });
+    else run('poker_act', { p_action: 'raise', p_amount: parseInt($('amt').value, 10) || S.current_bet + S.min_raise });
+  }
+  function next() { if (!boss && S && S.phase !== 'betting' && !$('next').disabled) run('poker_start'); }
+  function toggleBoss() { boss = !boss; if (boss && document.activeElement) document.activeElement.blur(); render(); }
+
+  function copyInvite() {
+    var url = location.href.split('#')[0] + '#' + room;
+    var done = function () { showErr(''); $('st').textContent = '邀请链接已复制：' + url; };
+    var fail = function () { $('st').textContent = '请手动复制链接：' + url; };
+    try { navigator.clipboard.writeText(url).then(done, fail); } catch (e) { fail(); }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === 'Escape') { e.preventDefault(); toggleBoss(); return; }
+    if (boss) return;
+    if (e.target === $('amt')) { if (key === 'Enter') { $('amt').blur(); act('raise'); } return; }
+    if (e.target === $('nameIn') || e.target === $('codeIn')) {
+      if (key === 'Enter') { if (e.target === $('codeIn') || $('codeIn').value.trim()) joinRoom(); else createRoom(); }
+      return;
+    }
+    if (!room) return;
+    if (key === 'f') act('fold');
+    else if (key === 'c' || key === ' ') { e.preventDefault(); act('call'); }
+    else if (key === 'r') { e.preventDefault(); if (!$('amt').disabled && !$('amt').hidden) { $('amt').focus(); $('amt').select(); } }
+    else if (key === 'a') act('allin');
+    else if (key === 'n' || key === 'Enter') next();
+  });
+  $('fold').addEventListener('click', function () { act('fold'); });
+  $('call').addEventListener('click', function () { act('call'); });
+  $('raise').addEventListener('click', function () { act('raise'); });
+  $('allin').addEventListener('click', function () { act('allin'); });
+  $('next').addEventListener('click', next);
+  $('rebuy').addEventListener('click', function () { run('poker_rebuy'); });
+  $('addBot').addEventListener('click', function () { run('poker_add_bot'); });
+  $('invite').addEventListener('click', copyInvite);
+  $('leave').addEventListener('click', function () {
+    if (busy || !room) return;
+    var code = room; busy = true;
+    rpc('poker_leave', { p_code: code }).catch(function () {}).then(function () { busy = false; exitRoom(); });
+  });
+  $('bossBtn').addEventListener('click', toggleBoss);
+  $('create').addEventListener('click', createRoom);
+  $('join').addEventListener('click', joinRoom);
+  tbl.addEventListener('click', function (e) {
+    var seat = e.target && e.target.dataset ? e.target.dataset.seat : undefined;
+    if (seat !== undefined && !boss) run('poker_kick', { p_seat: +seat });
+  });
+
+  // ---------------- clock: countdown, fallback polling, timeouts ----------------
+  setInterval(function () {
+    if (!room) return;
+    if (!boss && S) $('st').textContent = statusText();
+    var now = Date.now();
+    if (now - lastFetch > (rtOk ? 5000 : 1500) * (document.hidden ? 4 : 1)) fetchState();
+    var left = secondsLeft();
+    if (S && S.phase === 'betting' && left != null && left < -1 && now - lastTimeout > 4000 && !busy) {
+      lastTimeout = now;
+      rpc('poker_timeout', { p_code: room }).then(function () { fetchState(true); }, function () {});
+    }
+  }, 500);
+
+  // ---------------- boot ----------------
+  function loadLib(cb) {
+    if (window.supabase && window.supabase.createClient) return cb();
+    (function tryNext(i) {
+      if (i >= LIBS.length) return cb(new Error('联机组件加载失败，请检查网络后刷新'));
+      var s = document.createElement('script');
+      s.src = LIBS[i];
+      s.onload = function () { if (window.supabase && window.supabase.createClient) cb(); else tryNext(i + 1); };
+      s.onerror = function () { tryNext(i + 1); };
+      document.head.appendChild(s);
+    })(0);
+  }
+
+  $('nameIn').value = store('poker_name');
+  var wanted = (location.hash || '').replace('#', '').trim().toUpperCase();
+  if (wanted.length === 4) $('codeIn').value = wanted;
+  render();
+
+  if (!SUPABASE_URL || !SUPABASE_KEY) { bootMsg = '尚未配置：请在文件开头填写 SUPABASE_URL 和 SUPABASE_KEY'; render(); return; }
+  loadLib(function (err) {
+    if (err) { bootMsg = err.message; render(); return; }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    sb.auth.getSession()
+      .then(function (res) { if (res.data && res.data.session) return; return sb.auth.signInAnonymously().then(function (r) { if (r.error) throw r.error; }); })
+      .then(function () {
+        ready = true; render();
+        var code = wanted.length === 4 ? wanted : store('poker_room');
+        if (!code) return;
+        // Already seated in that room (refresh / reopened link)? Then walk straight back in.
+        return rpc('poker_state', { p_code: code }).then(function (st) {
+          if (st && st.me != null) return enterRoom(code);
+          if (!st && code === wanted) showErr('房间 ' + code + ' 不存在或已解散');
+          else if (st && $('nameIn').value.trim()) $('st').textContent = '点「加入」进入房间 ' + code;
+        });
+      })
+      .catch(function (e) {
+        bootMsg = /anonymous/i.test(e.message || '') ? '登录失败：请在 Supabase 后台开启 Anonymous sign-ins' : '连接失败：' + (e.message || e);
+        render();
+      });
+  });
+})();
+</script>
+</body>
+</html>
